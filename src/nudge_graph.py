@@ -116,7 +116,7 @@ def generate_nudge_node(state: WorkflowState) -> WorkflowState:
     
     CRITICAL INSTRUCTIONS:
     1. Check the customer's occupation and age. If they are a Student, they qualify for the GENERAL PUBLIC interest rate (7.10%). DO NOT pitch senior citizen features or rates to a student.
-    2. Address the LOW_DIGITAL_ADOPTION flag by making digital transition feel frictionless. Strongly feature the YONO SBI app as a simple, secure portal.
+    2. Address the LOW_DIGITAL_ADOPTION flag by making digital transition feel frictionless. Strongly feature the Nudge SBI app as a simple, secure portal.
     3. Keep the tone vibrant, motivating, and uncluttered for a young demographic.
     4. Provide a single, direct Call to Action (CTA). Do not include conversational introductory or concluding text—output ONLY the final notification message.
     """

@@ -7,7 +7,7 @@ from src.nudge_graph import app as nudge_agent_app
 
 # ── Page config ───────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="SBI YONO – Personalisation Engine",
+    page_title="SBI Nudge – Personalisation Engine",
     page_icon="🏦",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -186,27 +186,27 @@ section[data-testid="stSidebar"] [data-baseweb="select"] { background: #003A8C !
 }
 .phone-content { flex: 1; padding: 16px; overflow: hidden; }
 
-/* ── YONO notification card ── */
-.yono-card {
+/* ── Nudge notification card ── */
+.nudge-card {
     background: #fff;
     border-radius: 14px;
     padding: 18px;
     box-shadow: 0 4px 20px rgba(0, 45, 114, .10);
     margin-top: 12px;
 }
-.yono-header {
+.nudge-header {
     display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
 }
-.yono-logo {
+.nudge-logo {
     width: 32px; height: 32px; border-radius: 8px;
     background: #002D72;
     display: flex; align-items: center; justify-content: center;
     font-size: 14px;
 }
-.yono-app-name { font-size: 12px; font-weight: 700; color: #002D72; }
-.yono-time     { font-size: 10px; color: #94A3B8; margin-top: 1px; }
-.yono-msg      { font-size: 13px; color: #1A2340; line-height: 1.55; }
-.yono-cta {
+.nudge-app-name { font-size: 12px; font-weight: 700; color: #002D72; }
+.nudge-time     { font-size: 10px; color: #94A3B8; margin-top: 1px; }
+.nudge-msg      { font-size: 13px; color: #1A2340; line-height: 1.55; }
+.nudge-cta {
     margin-top: 14px; padding-top: 14px;
     border-top: 1px solid #F0F3FA;
     display: flex; gap: 10px;
@@ -259,7 +259,7 @@ CUSTOMERS = {
         "segment": "HNI – Corporate",
         "account": "XXXX 7703",
         "affinity": "9 / 10",
-        "target_product": "YONO Wealth",
+        "target_product": "Nudge Wealth",
     },
     "Rohan Das": {
         "id": 103, "name": "Rohan Das",
@@ -280,7 +280,7 @@ PIPELINE_NODES = [
 # ── Sidebar ───────────────────────────────────────────────────────────────────
 st.sidebar.markdown("""
 <div class="sb-brand">
-    <div class="sb-brand-logo">SBI <span>YONO</span></div>
+    <div class="sb-brand-logo">SBI <span>Nudge</span></div>
     <div class="sb-brand-sub">Personalisation Engine · Internal</div>
 </div>
 """, unsafe_allow_html=True)
@@ -409,16 +409,16 @@ if trigger:
     render_nodes(active_idx=-1, done_upto=len(PIPELINE_NODES))
 
     render_phone(f"""
-    <div class="yono-card">
-        <div class="yono-header">
-            <div class="yono-logo">🏦</div>
+    <div class="nudge-card">
+        <div class="nudge-header">
+            <div class="nudge-logo">🏦</div>
             <div>
-                <div class="yono-app-name">YONO SBI</div>
-                <div class="yono-time">Just now · Notification</div>
+                <div class="nudge-app-name">SBI Nudge</div>
+                <div class="nudge-time">Just now · Notification</div>
             </div>
         </div>
-        <div class="yono-msg">{nudge}</div>
-        <div class="yono-cta">
+        <div class="nudge-msg">{nudge}</div>
+        <div class="nudge-cta">
             <div class="btn-primary-sm">View Offer</div>
             <div class="btn-ghost-sm">Later</div>
         </div>
