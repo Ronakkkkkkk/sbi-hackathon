@@ -1,251 +1,179 @@
 import streamlit as st
 import sys
 import os
+import time
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from src.nudge_graph import app as nudge_agent_app
 
-# ── Page config ───────────────────────────────────────────────────────────────
+# ── Page config ────────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="SBI Nudge – Personalisation Engine",
-    page_icon="🏦",
+    page_title="SBI Nudge",
+    page_icon=None,
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
-# ── Design tokens & global styles ─────────────────────────────────────────────
+# ── Global styles ──────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-/* ── Reset & base ── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; }
-html, body, .stApp {
-    font-family: 'Inter', sans-serif;
-    background: #F5F6FA;
-    color: #1A2340;
-}
-.block-container { padding: 2rem 2.5rem 3rem !important; }
+/* ── Hide all Streamlit chrome ── */
+#MainMenu, footer, header,
+[data-testid="stToolbar"],
+[data-testid="stDecoration"],
+[data-testid="stStatusWidget"],
+[data-testid="collapsedControl"],
+[data-testid="stSidebarNav"] { display:none !important; }
 
-/* ── Sidebar ── */
-section[data-testid="stSidebar"] {
-    background: #002D72 !important;
-    border-right: none !important;
-}
-section[data-testid="stSidebar"] [role="option"],
-section[data-testid="stSidebar"] [data-baseweb="select"] {
-    color: #000000 !important;
-}
-section[data-testid="stSidebar"] .stSelectbox label { color: #8EB8E5 !important; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-section[data-testid="stSidebar"] select,
-section[data-testid="stSidebar"] [data-baseweb="select"] { background: #003A8C !important; border: 1px solid #1255A8 !important; color: #fff !important; border-radius: 8px !important; }
+.block-container { padding:0 !important; max-width:100% !important; }
+.stApp { background:#F1F4F9; font-family:'Inter',sans-serif; }
+[data-testid="stAlert"] { display:none !important; }
 
-/* ── Sidebar brand mark ── */
-.sb-brand {
-    padding: 28px 20px 24px;
-    border-bottom: 1px solid #1255A8;
-    margin-bottom: 20px;
+/* ── Top nav ── */
+.top-nav {
+    height:64px; background:#002D72;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 36px; position:sticky; top:0; z-index:999;
 }
-.sb-brand-logo { font-size: 20px; font-weight: 700; color: #fff !important; letter-spacing: -.01em; }
-.sb-brand-logo span { color: #5BC2F5 !important; }
-.sb-brand-sub { font-size: 10px; color: #8EB8E5 !important; text-transform: uppercase; letter-spacing: .12em; margin-top: 4px; }
-
-/* ── Top bar ── */
-.top-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #002D72;
-    border-radius: 12px;
-    padding: 18px 28px;
-    margin-bottom: 28px;
+.nav-brand { display:flex; align-items:center; gap:14px; }
+.nav-logo {
+    width:36px; height:36px; background:white;
+    border-radius:8px; display:flex; align-items:center; justify-content:center;
 }
-.top-bar-title { font-size: 17px; font-weight: 700; color: #fff; }
-.top-bar-sub { font-size: 12px; color: #8EB8E5; margin-top: 3px; }
-.top-bar-badge {
-    background: rgba(91, 194, 245, .15);
-    color: #5BC2F5;
-    font-size: 11px; font-weight: 600;
-    padding: 5px 14px; border-radius: 20px;
-    border: 1px solid rgba(91, 194, 245, .3);
+.nav-logo-inner { width:20px; height:20px; background:#002D72; border-radius:3px; }
+.nav-title { font-size:16px; font-weight:700; color:white; letter-spacing:0.02em; }
+.nav-sub { font-size:11px; color:rgba(255,255,255,0.5); letter-spacing:0.04em; text-transform:uppercase; margin-top:1px; }
+.live-badge {
+    background:rgba(22,163,74,0.18); border:1px solid rgba(22,163,74,0.4);
+    color:#4ade80; font-size:10px; font-weight:700;
+    letter-spacing:0.1em; padding:5px 12px; border-radius:999px;
 }
 
-/* ── Cards ── */
-.card {
-    background: #fff;
-    border: 1px solid #E2E8F4;
-    border-radius: 12px;
-    padding: 24px;
-    margin-bottom: 20px;
-}
-.card-title {
-    font-size: 11px; font-weight: 700;
-    color: #637592; letter-spacing: .09em; text-transform: uppercase;
-    margin-bottom: 18px;
-    display: flex; align-items: center; gap: 8px;
+/* ── Panel ── */
+.panel { background:white; border-radius:14px; border:1px solid #E5EAF2; overflow:hidden; margin-bottom:16px; }
+.panel-header {
+    padding:14px 20px; border-bottom:1px solid #F0F3F8;
+    font-size:10px; font-weight:700; letter-spacing:0.09em;
+    color:#94A3B8; text-transform:uppercase;
 }
 
-/* ── Profile rows ── */
-.profile-row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 11px 0;
-    border-bottom: 1px solid #F0F3FA;
-    font-size: 13px;
+/* ── Customer cards ── */
+.customer-list { padding:10px; display:flex; flex-direction:column; gap:6px; }
+.cust-card {
+    padding:13px 15px; border-radius:10px;
+    border:1.5px solid #E5EAF2; background:white;
+    pointer-events:none;
 }
-.profile-row:last-child { border-bottom: none; }
-.profile-label { color: #637592; }
-.profile-value { font-weight: 600; color: #1A2340; }
-.profile-value.accent { color: #002D72; }
+.cust-card.selected { border-color:#002D72; background:#EEF2FF; }
+.cust-name { font-size:13px; font-weight:600; color:#0F172A; margin-bottom:2px; }
+.cust-segment { font-size:11px; color:#64748B; }
+.cust-account { font-size:11px; color:#94A3B8; margin-top:5px; font-family:monospace; letter-spacing:0.04em; }
 
-/* ── Affinity badge ── */
-.affinity-pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: #EBF5FF; color: #0066CC;
-    font-size: 12px; font-weight: 700;
-    padding: 4px 12px; border-radius: 20px;
-    border: 1px solid #B3D6F5;
+/* ── Customer select buttons (styled as cards via st.button) ── */
+div[data-testid="stButton"].cust-btn > button {
+    width:100%; text-align:left; padding:13px 15px;
+    border-radius:10px; border:1.5px solid #E5EAF2;
+    background:white; color:#0F172A;
+    font-size:13px; font-weight:500;
+    box-shadow:none; transition:all 0.15s;
+    height:auto; white-space:normal; line-height:1.5;
 }
-
-/* ── Pipeline nodes ── */
-.pipeline-node {
-    display: flex; align-items: center; gap: 16px;
-    background: #F8FAFD; border: 1px solid #E2E8F4;
-    border-radius: 10px; padding: 14px 18px;
-    margin-bottom: 10px; transition: all .2s;
-}
-.pipeline-node.running { background: #EBF5FF; border-color: #5BC2F5; }
-.pipeline-node.done    { background: #F0FDF8; border-color: #34D399; }
-.pipeline-node.idle    { opacity: .65; }
-
-.node-icon {
-    width: 36px; height: 36px; border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 16px; flex-shrink: 0;
-    background: #EEF2FF;
-}
-.pipeline-node.running .node-icon { background: #DBEAFE; }
-.pipeline-node.done    .node-icon { background: #D1FAE5; }
-
-.node-meta { flex: 1; }
-.node-name { font-size: 13px; font-weight: 600; color: #1A2340; }
-.node-desc { font-size: 11px; color: #637592; margin-top: 2px; }
-
-.node-status {
-    font-size: 10px; font-weight: 700;
-    padding: 4px 10px; border-radius: 20px;
-    text-transform: uppercase; letter-spacing: .05em;
-}
-.status-idle    { background: #F1F5F9; color: #94A3B8; }
-.status-running { background: #DBEAFE; color: #2563EB; }
-.status-done    { background: #D1FAE5; color: #059669; }
-
-/* ── CTA button override ── */
-.stButton > button {
-    background: #002D72 !important;
-    color: #fff !important;
-    border: none !important;
-    border-radius: 8px !important;
-    font-size: 14px !important; font-weight: 600 !important;
-    padding: 14px 20px !important;
-    width: 100% !important;
-    letter-spacing: .01em;
-    transition: background .15s !important;
-}
-.stButton > button:hover { background: #003A8C !important; }
-
-/* ── Phone shell ── */
-.phone-outer {
-    background: #1A2340;
-    width: 340px; height: 680px;
-    border-radius: 46px;
-    padding: 12px;
-    margin: 0 auto;
-    box-shadow: 0 32px 64px rgba(0,0,0,.18);
-    position: relative;
-}
-.phone-notch {
-    width: 100px; height: 26px;
-    background: #1A2340;
-    border-radius: 0 0 18px 18px;
-    margin: 0 auto;
-    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-    z-index: 10;
-}
-.phone-screen {
-    background: #F5F6FA;
-    width: 100%; height: 100%;
-    border-radius: 36px; overflow: hidden;
-    display: flex; flex-direction: column;
-}
-.phone-status {
-    height: 44px; background: #002D72;
-    padding: 0 22px;
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 11px; font-weight: 600; color: #fff;
-    flex-shrink: 0;
-}
-.phone-content { flex: 1; padding: 16px; overflow: hidden; }
-
-/* ── Nudge notification card ── */
-.nudge-card {
-    background: #fff;
-    border-radius: 14px;
-    padding: 18px;
-    box-shadow: 0 4px 20px rgba(0, 45, 114, .10);
-    margin-top: 12px;
-}
-.nudge-header {
-    display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
-}
-.nudge-logo {
-    width: 32px; height: 32px; border-radius: 8px;
-    background: #002D72;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 14px;
-}
-.nudge-app-name { font-size: 12px; font-weight: 700; color: #002D72; }
-.nudge-time     { font-size: 10px; color: #94A3B8; margin-top: 1px; }
-.nudge-msg      { font-size: 13px; color: #1A2340; line-height: 1.55; }
-.nudge-cta {
-    margin-top: 14px; padding-top: 14px;
-    border-top: 1px solid #F0F3FA;
-    display: flex; gap: 10px;
-}
-.btn-primary-sm {
-    background: #002D72; color: #fff;
-    font-size: 11px; font-weight: 600;
-    padding: 7px 14px; border-radius: 6px;
-}
-.btn-ghost-sm {
-    background: #F5F6FA; color: #637592;
-    font-size: 11px; font-weight: 600;
-    padding: 7px 14px; border-radius: 6px;
+div[data-testid="stButton"].cust-btn > button:hover {
+    border-color:#002D72; background:#F7F9FF;
 }
 
-.phone-empty {
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    height: 100%; color: #94A3B8; font-size: 13px; text-align: center;
-    gap: 10px;
+/* ── Profile ── */
+.profile-section { padding:18px 20px; }
+.profile-name { font-size:19px; font-weight:700; color:#0F172A; margin-bottom:4px; }
+.profile-pill {
+    display:inline-block; background:#EEF2FF; color:#3730A3;
+    font-size:10px; font-weight:600; padding:3px 10px;
+    border-radius:999px; letter-spacing:0.06em; margin-bottom:16px;
 }
-.phone-empty-icon { font-size: 32px; opacity: .35; }
+.metric-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.metric-item { background:#F8FAFC; border-radius:8px; padding:11px 13px; border:1px solid #F0F3F8; }
+.metric-lbl { font-size:9px; font-weight:700; color:#94A3B8; letter-spacing:0.09em; text-transform:uppercase; margin-bottom:3px; }
+.metric-val { font-size:13px; font-weight:600; color:#0F172A; }
 
-/* ── Divider label ── */
-.section-label {
-    font-size: 11px; font-weight: 700; color: #637592;
-    text-transform: uppercase; letter-spacing: .09em;
-    margin-bottom: 14px;
-    display: flex; align-items: center; gap: 8px;
+/* ── Pipeline steps ── */
+.pipeline-wrap { padding:14px 18px; display:flex; flex-direction:column; gap:10px; }
+.pipeline-step {
+    display:flex; align-items:center; gap:14px;
+    padding:15px 17px; border-radius:10px;
+    border:1px solid #E5EAF2; background:white;
 }
-.section-label::after {
-    content: ''; flex: 1;
-    height: 1px; background: #E2E8F4;
+.pipeline-step.idle  { border-left:4px solid #CBD5E1; opacity:0.6; }
+.pipeline-step.running { border-left:4px solid #002D72; background:#F7F9FF; }
+.pipeline-step.done  { border-left:4px solid #16A34A; background:#F0FDF4; }
+.step-num {
+    width:28px; height:28px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:700; flex-shrink:0;
 }
+.idle  .step-num { background:#F1F5F9; color:#94A3B8; }
+.running .step-num { background:#002D72; color:white; }
+.done  .step-num { background:#16A34A; color:white; }
+.step-body { flex:1; }
+.step-title { font-size:13px; font-weight:600; color:#0F172A; margin-bottom:2px; }
+.step-desc  { font-size:11px; color:#64748B; }
+.step-badge { font-size:9px; font-weight:700; letter-spacing:0.07em; padding:3px 9px; border-radius:999px; }
+.idle  .step-badge { color:#94A3B8; background:#F1F5F9; }
+.running .step-badge { color:#002D72; background:#DBEAFE; }
+.done  .step-badge { color:#15803D; background:#DCFCE7; }
+
+/* ── Generate button ── */
+.gen-wrap { padding:14px 18px 18px; border-top:1px solid #F0F3F8; }
+div[data-testid="stButton"].gen-btn > button {
+    width:100%; height:48px;
+    background:#002D72 !important; color:white !important;
+    border:none !important; border-radius:10px !important;
+    font-size:13px !important; font-weight:600 !important;
+    letter-spacing:0.03em !important;
+    box-shadow:0 2px 8px rgba(0,45,114,0.25) !important;
+    transition:background 0.15s !important;
+}
+div[data-testid="stButton"].gen-btn > button:hover { background:#003a91 !important; }
+
+/* ── Phone ── */
+.phone-wrap { display:flex; flex-direction:column; align-items:center; padding:20px 16px; }
+.phone-frame {
+    width:270px; height:560px; background:#0F172A;
+    border-radius:40px; padding:9px;
+    box-shadow:0 28px 56px rgba(0,0,0,0.22), 0 0 0 1px rgba(255,255,255,0.07);
+}
+.phone-screen { width:100%; height:100%; background:#1C1C1E; border-radius:32px; overflow:hidden; display:flex; flex-direction:column; }
+.phone-notch { height:26px; background:#0F172A; display:flex; align-items:center; justify-content:center; }
+.phone-notch-pill { width:64px; height:9px; background:#1a1a1a; border-radius:999px; border:1px solid #2a2a2a; }
+.phone-status { padding:5px 15px; display:flex; justify-content:space-between; align-items:center; }
+.phone-time { font-size:13px; font-weight:600; color:white; }
+.phone-sig { display:flex; gap:2px; align-items:flex-end; }
+.sig-bar { width:3px; background:white; border-radius:1px; }
+.phone-batt { width:17px; height:9px; border:1.5px solid white; border-radius:2px; position:relative; margin-left:4px; }
+.phone-batt::after { content:''; position:absolute; right:-3px; top:1.5px; width:2px; height:4px; background:white; border-radius:0 1px 1px 0; }
+.batt-fill { width:68%; height:100%; background:white; border-radius:1px; }
+.phone-body { flex:1; padding:8px 11px; overflow:hidden; }
+.phone-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:10px; }
+.phone-empty-dot { width:38px; height:38px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.09); }
+.phone-empty-txt { font-size:11px; color:rgba(255,255,255,0.22); text-align:center; line-height:1.55; max-width:150px; }
+.notif-card { background:rgba(255,255,255,0.08); border-radius:14px; padding:13px; border:1px solid rgba(255,255,255,0.07); margin-top:6px; }
+.notif-hdr { display:flex; align-items:center; gap:8px; margin-bottom:9px; }
+.notif-icon { width:28px; height:28px; background:#002D72; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; color:white; flex-shrink:0; }
+.notif-app { font-size:11px; font-weight:700; color:rgba(255,255,255,0.88); letter-spacing:0.04em; }
+.notif-when { font-size:9px; color:rgba(255,255,255,0.3); margin-top:1px; }
+.notif-title { font-size:12px; font-weight:700; color:white; margin-bottom:5px; }
+.notif-body { font-size:11px; color:rgba(255,255,255,0.62); line-height:1.55; }
+.notif-div { height:1px; background:rgba(255,255,255,0.07); margin:9px 0; }
+.notif-acts { display:flex; gap:5px; }
+.notif-act { flex:1; text-align:center; font-size:10px; font-weight:600; padding:6px 0; background:rgba(255,255,255,0.05); border-radius:7px; }
+.notif-act.p { color:#60A5FA; }
+.notif-act.s { color:rgba(255,255,255,0.3); }
+.preview-lbl { font-size:10px; font-weight:600; color:#94A3B8; letter-spacing:0.08em; text-transform:uppercase; text-align:center; margin-top:12px; }
 </style>
 """, unsafe_allow_html=True)
 
-
-# ── Data ──────────────────────────────────────────────────────────────────────
+# ── Data ───────────────────────────────────────────────────────────────────────
 CUSTOMERS = {
     "Aarav Sharma": {
         "id": 101, "name": "Aarav Sharma",
@@ -271,158 +199,196 @@ CUSTOMERS = {
 }
 
 PIPELINE_NODES = [
-    ("1", "Profile Extractor",  "Fetches account & behavioural data"),
-    ("2", "Vector Matcher",     "Ranks products by similarity score"),
-    ("3", "Message Synthesiser", "Generates personalised nudge via LLM"),
+    ("01", "Profile Extractor",   "Fetches account and behavioural signals"),
+    ("02", "Vector Matcher",      "Ranks products by similarity score"),
+    ("03", "Message Synthesiser", "Generates personalised nudge via LLM"),
 ]
 
+# ── Session state ──────────────────────────────────────────────────────────────
+for k, v in [("selected", "Aarav Sharma"), ("nudge", None), ("pipeline_done", False), ("pipeline_step", -1)]:
+    if k not in st.session_state:
+        st.session_state[k] = v
 
-# ── Sidebar ───────────────────────────────────────────────────────────────────
-st.sidebar.markdown("""
-<div class="sb-brand">
-    <div class="sb-brand-logo">SBI <span>Nudge</span></div>
-    <div class="sb-brand-sub">Personalisation Engine · Internal</div>
-</div>
-""", unsafe_allow_html=True)
-
-selected_name = st.sidebar.selectbox(
-    "Select customer profile",
-    list(CUSTOMERS.keys()),
-    label_visibility="visible",
-)
-meta = CUSTOMERS[selected_name]
-
-
-# ── Top bar ───────────────────────────────────────────────────────────────────
-st.markdown(f"""
-<div class="top-bar">
+# ── Top nav ────────────────────────────────────────────────────────────────────
+st.markdown("""
+<div class="top-nav">
+  <div class="nav-brand">
+    <div class="nav-logo"><div class="nav-logo-inner"></div></div>
     <div>
-        <div class="top-bar-title">Hyper-Personalisation Dashboard</div>
-        <div class="top-bar-sub">Generate contextual product nudges for active customers</div>
+      <div class="nav-title">SBI Nudge</div>
+      <div class="nav-sub">Hyper-Personalisation Engine</div>
     </div>
-    <div class="top-bar-badge">🟢 Engine Online</div>
+  </div>
+  <div class="live-badge">LIVE</div>
 </div>
 """, unsafe_allow_html=True)
 
+meta = CUSTOMERS[st.session_state.selected]
 
-# ── Layout ────────────────────────────────────────────────────────────────────
-left, right = st.columns([1.1, 1], gap="large")
+# ── Layout ─────────────────────────────────────────────────────────────────────
+col_left, col_mid, col_right = st.columns([1, 1.7, 1.2], gap="small")
 
-with left:
-    # Customer profile card
+# ────────────────────────────────────────────────────────────────────────────────
+# LEFT COLUMN
+# ────────────────────────────────────────────────────────────────────────────────
+with col_left:
+    # Customer selector using radio styled as cards
+    st.markdown('<div class="panel"><div class="panel-header">Customers</div>', unsafe_allow_html=True)
+
+    for cname, cdata in CUSTOMERS.items():
+        sel = "selected" if st.session_state.selected == cname else ""
+        st.markdown(f"""
+        <div class="cust-card {sel}">
+          <div class="cust-name">{cdata['name']}</div>
+          <div class="cust-segment">{cdata['segment']}</div>
+          <div class="cust-account">{cdata['account']}</div>
+        </div>
+        """, unsafe_allow_html=True)
+        # Thin visible button below each card — hidden label, full width
+        if st.button(f"Select {cdata['name']}", key=f"sel_{cname}", use_container_width=True):
+            if st.session_state.selected != cname:
+                st.session_state.selected = cname
+                st.session_state.nudge = None
+                st.session_state.pipeline_done = False
+                st.session_state.pipeline_step = -1
+            st.rerun()
+
+    st.markdown('</div>', unsafe_allow_html=True)
+
+    # Profile card
     st.markdown(f"""
-    <div class="card">
-        <div class="card-title">👤 Customer Profile</div>
-        <div class="profile-row">
-            <span class="profile-label">Name</span>
-            <span class="profile-value">{meta["name"]}</span>
+    <div class="panel">
+      <div class="panel-header">Profile</div>
+      <div class="profile-section">
+        <div class="profile-name">{meta['name']}</div>
+        <div class="profile-pill">{meta['segment'].upper()}</div>
+        <div class="metric-grid">
+          <div class="metric-item">
+            <div class="metric-lbl">Account</div>
+            <div class="metric-val" style="font-family:monospace;">{meta['account']}</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-lbl">Affinity</div>
+            <div class="metric-val">{meta['affinity']}</div>
+          </div>
+          <div class="metric-item" style="grid-column:1/-1;">
+            <div class="metric-lbl">Target Product</div>
+            <div class="metric-val">{meta['target_product']}</div>
+          </div>
         </div>
-        <div class="profile-row">
-            <span class="profile-label">Account</span>
-            <span class="profile-value">{meta["account"]}</span>
-        </div>
-        <div class="profile-row">
-            <span class="profile-label">Segment</span>
-            <span class="profile-value accent">{meta["segment"]}</span>
-        </div>
-        <div class="profile-row">
-            <span class="profile-label">Target Product</span>
-            <span class="profile-value">{meta["target_product"]}</span>
-        </div>
-        <div class="profile-row">
-            <span class="profile-label">Product Affinity</span>
-            <span class="affinity-pill">{meta["affinity"]}</span>
-        </div>
+      </div>
     </div>
     """, unsafe_allow_html=True)
 
-    # Pipeline section
-    st.markdown('<div class="section-label">Agent Pipeline</div>', unsafe_allow_html=True)
+# ────────────────────────────────────────────────────────────────────────────────
+# MIDDLE COLUMN — Pipeline
+# ────────────────────────────────────────────────────────────────────────────────
+with col_mid:
+    st.markdown('<div class="panel"><div class="panel-header">Agent Pipeline</div>', unsafe_allow_html=True)
 
-    node_slots = [st.empty() for _ in PIPELINE_NODES]
+    step = st.session_state.pipeline_step
+    done = st.session_state.pipeline_done
 
-    def render_nodes(active_idx: int = -1, done_upto: int = -1):
-        for i, (icon, name, desc) in enumerate(PIPELINE_NODES):
-            if i < done_upto:
-                css, status_cls, status_lbl = "done",    "status-done",    "Done"
-            elif i == active_idx:
-                css, status_cls, status_lbl = "running", "status-running", "Running…"
-            else:
-                css, status_cls, status_lbl = "idle",    "status-idle",    "Idle"
+    html = '<div class="pipeline-wrap">'
+    for i, (num, title, desc) in enumerate(PIPELINE_NODES):
+        if done or i < step:
+            css, badge = "done",    "COMPLETE"
+        elif i == step:
+            css, badge = "running", "RUNNING"
+        else:
+            css, badge = "idle",    "IDLE"
+        html += f"""
+        <div class="pipeline-step {css}">
+          <div class="step-num">{num}</div>
+          <div class="step-body">
+            <div class="step-title">{title}</div>
+            <div class="step-desc">{desc}</div>
+          </div>
+          <div class="step-badge">{badge}</div>
+        </div>"""
+    html += '</div>'
+    st.markdown(html, unsafe_allow_html=True)
 
-            node_slots[i].markdown(f"""
-            <div class="pipeline-node {css}">
-                <div class="node-icon">{icon}</div>
-                <div class="node-meta">
-                    <div class="node-name">{name}</div>
-                    <div class="node-desc">{desc}</div>
-                </div>
-                <span class="node-status {status_cls}">{status_lbl}</span>
-            </div>
-            """, unsafe_allow_html=True)
+    st.markdown('<div class="gen-wrap">', unsafe_allow_html=True)
+    generate = st.button("Generate Personalised Nudge", key="run_pipeline", use_container_width=True)
+    st.markdown('</div></div>', unsafe_allow_html=True)
 
-    render_nodes()  # default: all idle
+# ────────────────────────────────────────────────────────────────────────────────
+# RIGHT COLUMN — Phone preview
+# ────────────────────────────────────────────────────────────────────────────────
+with col_right:
+    st.markdown('<div class="panel"><div class="panel-header">Notification Preview</div>', unsafe_allow_html=True)
 
-    st.write("")
-    trigger = st.button("Run personalisation pipeline")
+    nudge_text = st.session_state.nudge
 
-
-with right:
-    phone_slot = st.empty()
-
-    def render_phone(inner: str = ""):
-        empty_state = """
-        <div class="phone-empty">
-            <div class="phone-empty-icon">📱</div>
-            <div>Select a customer and run the pipeline<br>to preview the nudge.</div>
-        </div>
-        """ if not inner else inner
-
-        phone_slot.markdown(f"""
-        <div class="phone-outer">
-            <div class="phone-notch"></div>
-            <div class="phone-screen">
-                <div class="phone-status">
-                    <span>9:41 AM</span>
-                    <span>📶 🔋</span>
-                </div>
-                <div class="phone-content">{empty_state}</div>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-    render_phone()
-
-
-# ── Pipeline execution ────────────────────────────────────────────────────────
-if trigger:
-    import time
-
-    for step in range(len(PIPELINE_NODES)):
-        render_nodes(active_idx=step, done_upto=step)
-        time.sleep(0.6)
-
-    with st.spinner("Generating nudge…"):
-        output = nudge_agent_app.invoke({"user_id": meta["id"]})
-        nudge  = output.get("generated_nudge", "We have a great offer for you!").strip('"')
-
-    render_nodes(active_idx=-1, done_upto=len(PIPELINE_NODES))
-
-    render_phone(f"""
-    <div class="nudge-card">
-        <div class="nudge-header">
-            <div class="nudge-logo">🏦</div>
+    if nudge_text:
+        body_html = f"""
+        <div class="notif-card">
+          <div class="notif-hdr">
+            <div class="notif-icon">SBI</div>
             <div>
-                <div class="nudge-app-name">SBI Nudge</div>
-                <div class="nudge-time">Just now · Notification</div>
+              <div class="notif-app">SBI Nudge</div>
+              <div class="notif-when">Just now</div>
             </div>
-        </div>
-        <div class="nudge-msg">{nudge}</div>
-        <div class="nudge-cta">
-            <div class="btn-primary-sm">View Offer</div>
-            <div class="btn-ghost-sm">Later</div>
-        </div>
-    </div>
-    """)
+          </div>
+          <div class="notif-title">Personalised Recommendation</div>
+          <div class="notif-body">{nudge_text}</div>
+          <div class="notif-div"></div>
+          <div class="notif-acts">
+            <div class="notif-act p">View Offer</div>
+            <div class="notif-act s">Dismiss</div>
+          </div>
+        </div>"""
+    else:
+        body_html = """
+        <div class="phone-empty">
+          <div class="phone-empty-dot"></div>
+          <div class="phone-empty-txt">Run the pipeline to preview the personalised notification</div>
+        </div>"""
 
-    st.success("Nudge delivered to preview.")
+    st.markdown(f"""
+    <div class="phone-wrap">
+      <div class="phone-frame">
+        <div class="phone-screen">
+          <div class="phone-notch"><div class="phone-notch-pill"></div></div>
+          <div class="phone-status">
+            <div class="phone-time">9:41</div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <div class="phone-sig">
+                <div class="sig-bar" style="height:4px;"></div>
+                <div class="sig-bar" style="height:7px;"></div>
+                <div class="sig-bar" style="height:10px;"></div>
+                <div class="sig-bar" style="height:12px;opacity:0.35;"></div>
+              </div>
+              <div class="phone-batt"><div class="batt-fill"></div></div>
+            </div>
+          </div>
+          <div class="phone-body">{body_html}</div>
+        </div>
+      </div>
+      <div class="preview-lbl">{meta['name']} · {meta['segment']}</div>
+    </div>
+    """, unsafe_allow_html=True)
+    st.markdown('</div>', unsafe_allow_html=True)
+
+# ────────────────────────────────────────────────────────────────────────────────
+# Pipeline execution logic (outside columns so generate is always in scope)
+# ────────────────────────────────────────────────────────────────────────────────
+if generate:
+    st.session_state.pipeline_step = 0
+    st.session_state.pipeline_done = False
+    st.session_state.nudge = None
+    st.rerun()
+
+if 0 <= st.session_state.pipeline_step <= 2 and not st.session_state.pipeline_done:
+    time.sleep(0.75)
+    if st.session_state.pipeline_step < 2:
+        st.session_state.pipeline_step += 1
+        st.rerun()
+    else:
+        output = nudge_agent_app.invoke({"user_id": meta["id"]})
+        nudge = output.get("generated_nudge", "We have a tailored offer for you.").strip('"')
+        st.session_state.nudge = nudge
+        st.session_state.pipeline_done = True
+        st.session_state.pipeline_step = -1
+        st.rerun()
