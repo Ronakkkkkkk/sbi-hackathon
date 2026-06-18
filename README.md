@@ -14,7 +14,7 @@ SBI Nudge is a Streamlit application that simulates an intelligent nudge pipelin
 
 ## Live Demo
 
-**[Link](https://sbi-nudge.streamlit.app/)**
+**[SBI Nudge](https://sbi-nudge.streamlit.app/)**
 
 Select a customer, click **Generate Personalised Nudge**, and watch the three-stage pipeline animate in real time before previewing the generated push notification on a phone mockup.
 
@@ -83,11 +83,11 @@ git clone https://github.com/Ronakkkkkkk/sbi-hackathon.git
 cd sbi-hackathon
 
 # 2. Create and activate a virtual environment
-python -m venv .venv
+uv venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
 # 3. Install dependencies
-pip install -r requirements.txt
+uv pip install -r requirements.txt
 ```
 
 ### Environment Variables
